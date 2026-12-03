@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="920" viewBox="0 0 1600 920">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#081326"/>
+      <stop offset="1" stop-color="#111a2e"/>
+    </linearGradient>
+    <linearGradient id="header" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#725cff"/>
+      <stop offset="1" stop-color="#4e8fff"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity=".28"/>
+    </filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0,0 L12,6 L0,12 z" fill="#8da8d8"/>
+    </marker>
+    <style>
+      .title { font: 700 30px Arial, sans-serif; fill: #f5f7ff; }
+      .subtitle { font: 14px Arial, sans-serif; fill: #aab8d2; }
+      .stage { font: 700 17px Arial, sans-serif; fill: #f5f7ff; }
+      .body { font: 14px Arial, sans-serif; fill: #c2cde0; }
+      .small { font: 12px Arial, sans-serif; fill: #91a1bd; }
+      .number { font: 700 15px Arial, sans-serif; fill: #ffffff; }
+      .card { fill: #111d33; stroke: #2a3d60; stroke-width: 1.5; }
+      .inner { fill: #18243a; stroke: #2a3d60; stroke-width: 1; }
+      .arrow { stroke: #8da8d8; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+      .dashed { stroke: #667da8; stroke-width: 2; stroke-dasharray: 8 8; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1600" height="920" fill="url(#background)"/>
+  <rect x="24" y="24" width="1552" height="872" rx="22" fill="none" stroke="#1d2e4d"/>
+
+  <rect x="58" y="52" width="48" height="48" rx="12" fill="url(#header)"/>
+  <text x="82" y="83" text-anchor="middle" class="number">WF</text>
+  <text x="126" y="78" class="title">NexaMart System Workflow</text>
+  <text x="126" y="101" class="subtitle">Customer review submission, automated analysis, persistence and administrator visualization</text>
+
+  <rect x="58" y="145" width="1484" height="610" rx="18" class="card" filter="url(#shadow)"/>
+  <text x="88" y="184" class="stage">Review intelligence pipeline</text>
+  <text x="88" y="207" class="small">Each submitted review is validated, analyzed and stored before it appears in the dashboard.</text>
+
+  <!-- Stage 1 -->
+  <rect x="88" y="270" width="245" height="286" rx="14" class="inner"/>
+  <circle cx="120" cy="305" r="22" fill="#725cff"/>
+  <text x="120" y="311" text-anchor="middle" class="number">1</text>
+  <text x="155" y="311" class="stage">Review submission</text>
+  <text x="112" y="359" class="body">Customer opens a product page</text>
+  <text x="112" y="383" class="body">and submits:</text>
+  <rect x="112" y="405" width="197" height="111" rx="8" fill="#202d49"/>
+  <text x="128" y="431" class="small">• Star rating (1–5)</text>
+  <text x="128" y="457" class="small">• Review text</text>
+  <text x="128" y="483" class="small">• Authenticated user ID</text>
+  <text x="128" y="509" class="small">• Product ID</text>
+  <text x="112" y="543" class="small">Flask route validates the request.</text>
+
+  <!-- Stage 2 -->
+  <rect x="385" y="270" width="245" height="286" rx="14" class="inner"/>
+  <circle cx="417" cy="305" r="22" fill="#4e8fff"/>
+  <text x="417" y="311" text-anchor="middle" class="number">2</text>
+  <text x="452" y="311" class="stage">Sentiment processing</text>
+  <text x="409" y="359" class="body">Review text is passed to</text>
+  <text x="409" y="383" class="body">sentiment_service.py.</text>
+  <rect x="409" y="405" width="197" height="111" rx="8" fill="#202d49"/>
+  <text x="425" y="431" class="small">VADER analyzer preferred</text>
+  <text x="425" y="457" class="small">Offline lexicon fallback</text>
+  <text x="425" y="483" class="small">Compound score calculated</text>
+  <text x="425" y="509" class="small">Positive / Neutral / Negative</text>
+  <text x="409" y="543" class="small">Confidence score is retained.</text>
+
+  <!-- Stage 3 -->
+  <rect x="682" y="270" width="245" height="286" rx="14" class="inner"/>
+  <circle cx="714" cy="305" r="22" fill="#e171ff"/>
+  <text x="714" y="311" text-anchor="middle" class="number">3</text>
+  <text x="749" y="311" class="stage">Aspect detection</text>
+  <text x="706" y="359" class="body">Keywords are checked to identify</text>
+  <text x="706" y="383" class="body">product-related discussion.</text>
+  <rect x="706" y="405" width="197" height="111" rx="8" fill="#202d49"/>
+  <text x="722" y="431" class="small">Quality and design</text>
+  <text x="722" y="457" class="small">Price and value</text>
+  <text x="722" y="483" class="small">Delivery and comfort</text>
+  <text x="722" y="509" class="small">Battery and performance</text>
+  <text x="706" y="543" class="small">Aspect hints are serialized.</text>
+
+  <!-- Stage 4 -->
+  <rect x="979" y="270" width="245" height="286" rx="14" class="inner"/>
+  <circle cx="1011" cy="305" r="22" fill="#2fc5b2"/>
+  <text x="1011" y="311" text-anchor="middle" class="number">4</text>
+  <text x="1046" y="311" class="stage">Database storage</text>
+  <text x="1003" y="359" class="body">SQLAlchemy saves the review</text>
+  <text x="1003" y="383" class="body">and analysis results in SQLite.</text>
+  <rect x="1003" y="405" width="197" height="111" rx="8" fill="#202d49"/>
+  <text x="1019" y="431" class="small">Review text and rating</text>
+  <text x="1019" y="457" class="small">Sentiment label and score</text>
+  <text x="1019" y="483" class="small">Detected aspect hints</text>
+  <text x="1019" y="509" class="small">User and product relations</text>
+  <text x="1003" y="543" class="small">One review per user/product.</text>
+
+  <!-- Stage 5 -->
+  <rect x="1276" y="270" width="235" height="286" rx="14" class="inner"/>
+  <circle cx="1308" cy="305" r="22" fill="#f2a94e"/>
+  <text x="1308" y="311" text-anchor="middle" class="number">5</text>
+  <text x="1343" y="311" class="stage">Dashboard view</text>
+  <text x="1300" y="359" class="body">Administrator views aggregated</text>
+  <text x="1300" y="383" class="body">review insights and filters.</text>
+  <rect x="1300" y="405" width="187" height="111" rx="8" fill="#202d49"/>
+  <text x="1316" y="431" class="small">Sentiment totals and chart</text>
+  <text x="1316" y="457" class="small">Product comparisons</text>
+  <text x="1316" y="483" class="small">Aspect keyword summary</text>
+  <text x="1316" y="509" class="small">Review explorer and re-analysis</text>
+  <text x="1300" y="543" class="small">Rendered through admin.html.</text>
+
+  <!-- Flow arrows -->
+  <path d="M333 413 H385" class="arrow"/>
+  <path d="M630 413 H682" class="arrow"/>
+  <path d="M927 413 H979" class="arrow"/>
+  <path d="M1224 413 H1276" class="arrow"/>
+
+  <!-- Legend / supporting systems -->
+  <rect x="58" y="790" width="1484" height="76" rx="14" fill="#111d33" stroke="#2a3d60"/>
+  <text x="88" y="821" class="stage">Supporting components</text>
+  <text x="88" y="846" class="small">Browser + Jinja templates</text>
+  <text x="335" y="846" class="small">Flask routes and validation</text>
+  <text x="610" y="846" class="small">sentiment_service.py</text>
+  <text x="835" y="846" class="small">SQLite / SQLAlchemy</text>
+  <text x="1070" y="846" class="small">Chart.js analytics</text>
+  <text x="1280" y="846" class="small">Admin authorization</text>
+
+  <path d="M1393 556 C1393 635 1150 684 1100 620 C1055 562 1028 560 1010 556" class="dashed"/>
+  <text x="1110" y="666" class="small">Stored reviews can be re-analyzed by the administrator</text>
+</svg>

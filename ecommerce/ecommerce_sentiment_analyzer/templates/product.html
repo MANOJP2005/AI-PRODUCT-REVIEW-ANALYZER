@@ -1,0 +1,473 @@
+{% extends "base.html" %}
+{% from "_product_card.html" import render_product_card %}
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<section class="container page-space">
+  <div class="breadcrumb-line">
+    <a href="{{ url_for('index') }}">Shop</a> /
+    <a href="{{ url_for('index', category=product.category) }}#catalog">{{ product.category }}</a> /
+    <span>{{ product.name }}</span>
+  </div>
+
+  <div class="row g-5 product-detail-layout align-items-start">
+    <div class="col-lg-6">
+      <div class="detail-image">
+        <img
+          src="{{ product.image_url }}"
+          alt="{{ product.name }}"
+          class="product-detail-photo"
+          onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22500%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22%23eef2ed%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23607365%22 font-family=%22sans-serif%22 font-size=%2220%22%3ENexaMart%3C/text%3E%3C/svg%3E';"
+        >
+        {% if product.discount_percent > 0 %}
+          <span class="detail-discount-badge">-{{ product.discount_percent }}% OFF</span>
+        {% endif %}
+        <span class="detail-image-label">{{ 'FEATURED PICK' if product.is_featured else 'NEXAMART CATALOG' }}</span>
+      </div>
+    </div>
+
+    <div class="col-lg-6 detail-copy">
+      <div class="eyebrow muted-eyebrow">{{ product.category|upper }}</div>
+      <h1>{{ product.name }}</h1>
+
+      <div class="detail-rating-bar">
+        <a href="#reviews" class="detail-rating-link">
+          <span class="star-strip">
+            {% set avg = product_stats.get('avg_rating', product.average_rating) %}
+            {% for i in range(5) %}
+              <span class="{{ 'star-filled' if i < (avg|int) else 'star-empty' }}">★</span>
+            {% endfor %}
+          </span>
+          <strong>{{ avg if total_reviews else "New" }}</strong>
+          <small>({{ total_reviews }} customer review{{ '' if total_reviews == 1 else 's' }})</small>
+        </a>
+        {% if total_reviews > 0 %}
+          <span class="sentiment-pill positive">{{ sentiment_pct['Positive'] }}% Positive Sentiment</span>
+        {% endif %}
+      </div>
+
+      <div class="detail-price-box">
+        <div class="detail-price">₹{{ "{:,.2f}".format(product.price) }}</div>
+        {% if product.has_discount %}
+          <div class="detail-mrp">
+            <span class="price-strike">MRP ₹{{ "{:,.2f}".format(product.original_price) }}</span>
+            <span class="save-badge">Save ₹{{ "{:,.0f}".format(product.original_price - product.price) }} ({{ product.discount_percent }}% off)</span>
+          </div>
+        {% endif %}
+      </div>
+
+      <p class="detail-description">{{ product.description }}</p>
+
+      <p class="stock-note">
+        {% if product.stock <= 0 %}
+          <span class="stock-dot out"></span>
+          <strong class="text-danger">Currently out of stock</strong>
+        {% elif product.stock <= 5 %}
+          <span class="stock-dot low"></span>
+          <strong>Only {{ product.stock }} left in stock</strong> — order soon
+        {% else %}
+          <span class="stock-dot"></span>
+          <strong>In stock</strong> ({{ product.stock }} available)
+        {% endif %}
+      </p>
+
+      <div class="detail-action-row">
+        <form action="{{ url_for('add_to_cart', product_id=product.id) }}" method="post" class="detail-add-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if product.stock > 0 %}
+            <div class="qty-picker">
+              <label for="detailQty" class="visually-hidden">Quantity</label>
+              <select name="quantity" id="detailQty" class="form-select">
+                {% for n in range(1, [product.stock, 5]|min + 1) %}
+                  <option value="{{ n }}">Qty: {{ n }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+          <button class="btn btn-primary btn-lg rounded-pill flex-grow-1" {% if product.stock <= 0 %}disabled{% endif %}>
+            {% if product.stock > 0 %}
+              Add to bag — ₹{{ "{:,.0f}".format(product.price) }}
+            {% else %}
+              Out of stock
+            {% endif %}
+          </button>
+        </form>
+
+        <form action="{{ url_for('toggle_compare', product_id=product.id) }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% set is_comparing = product.id in compare_ids %}
+          <button type="submit" class="btn btn-outline-dark btn-lg rounded-pill px-4">
+            {{ '✓ Comparing' if is_comparing else '⇄ Compare' }}
+          </button>
+        </form>
+      </div>
+
+      <div class="detail-perks">
+        <span>✓ Verified buyer review badges</span>
+        <span>✓ Aspect sentiment breakdown</span>
+        <span>✓ Demo checkout</span>
+      </div>
+
+      {% if product.specs_dict %}
+      <div class="specs-card mt-4">
+        <h3>Key Specifications</h3>
+        <div class="specs-grid">
+          {% for spec_k, spec_v in product.specs_dict.items() %}
+            <div class="spec-row">
+              <span class="spec-key">{{ spec_k }}</span>
+              <strong class="spec-val">{{ spec_v }}</strong>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if fbt_products %}
+  <div class="fbt-section">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow muted-eyebrow">{{ 'ORDER CO-PURCHASE DATA' if is_order_backed else 'COMPLEMENTARY ESSENTIALS' }}</div>
+        <h2>Frequently Bought Together</h2>
+        <p>{{ 'Paired from actual multi-item customer orders.' if is_order_backed else 'Recommended complementary items from our catalog based on category and ratings.' }}</p>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('add_bundle_to_cart') }}" class="fbt-card">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="fbt-items">
+        <label class="fbt-item">
+          <input type="checkbox" name="product_ids" value="{{ product.id }}" checked class="fbt-check" data-price="{{ product.price }}">
+          <img src="{{ product.image_url }}" alt="{{ product.name }}">
+          <div>
+            <span class="badge bg-light text-dark border mb-1">This item</span>
+            <strong>{{ product.name }}</strong>
+            <div class="fbt-price">₹{{ "{:,.0f}".format(product.price) }}</div>
+          </div>
+        </label>
+        {% for fp in fbt_products %}
+          <span class="fbt-plus">+</span>
+          <label class="fbt-item">
+            <input type="checkbox" name="product_ids" value="{{ fp.id }}" checked class="fbt-check" data-price="{{ fp.price }}">
+            <img src="{{ fp.image_url }}" alt="{{ fp.name }}">
+            <div>
+              <span class="badge bg-light text-dark border mb-1">{{ fp.category }}</span>
+              <a href="{{ url_for('product_detail', product_id=fp.id) }}"><strong>{{ fp.name }}</strong></a>
+              <div class="fbt-price">₹{{ "{:,.0f}".format(fp.price) }}</div>
+            </div>
+          </label>
+        {% endfor %}
+      </div>
+      <div class="fbt-summary">
+        <div>
+          <span class="text-muted small d-block">Selected bundle total</span>
+          <strong class="fbt-total" id="fbtTotal">₹{{ "{:,.0f}".format(fbt_total) }}</strong>
+        </div>
+        <button type="submit" class="btn btn-primary rounded-pill px-4">Add selected to bag</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="review-section" id="reviews">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow muted-eyebrow">GENUINE CUSTOMER FEEDBACK &amp; NLP INSIGHTS</div>
+        <h2>Ratings, Reviews &amp; Sentiment Analysis</h2>
+        <p>Ratings and percentages are calculated strictly from {{ total_reviews }} stored customer reviews.</p>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-lg-5">
+        <div class="rating-breakdown-card">
+          <div class="rating-hero-score">
+            <div class="score-big">{{ product_stats.get('avg_rating', product.average_rating) if total_reviews else '—' }}</div>
+            <div>
+              <div class="star-strip large">
+                {% set avg = product_stats.get('avg_rating', product.average_rating) %}
+                {% for i in range(5) %}
+                  <span class="{{ 'star-filled' if i < (avg|int) else 'star-empty' }}">★</span>
+                {% endfor %}
+              </div>
+              <small class="text-muted">{{ total_reviews }} global rating{{ '' if total_reviews == 1 else 's' }}</small>
+            </div>
+          </div>
+
+          <div class="star-bars mt-3">
+            {% for row in star_distribution %}
+              <a href="{{ url_for('product_detail', product_id=product.id, rating=row.star, review_sort=review_sort) }}#reviews"
+                 class="star-bar-row {% if review_rating == row.star %}active{% endif %}">
+                <span class="star-bar-label">{{ row.star }} ★</span>
+                <div class="star-bar-track">
+                  <div class="star-bar-fill" style="width: {{ row.pct }}%"></div>
+                </div>
+                <span class="star-bar-pct">{{ row.pct|round(0)|int }}% ({{ row.count }})</span>
+              </a>
+            {% endfor %}
+          </div>
+
+          <div class="sentiment-summary compact mt-4">
+            {% for label, color in [('Positive','positive'),('Neutral','neutral'),('Negative','negative')] %}
+              <div class="sentiment-mini {{ color }}">
+                <span>{{ label }}</span>
+                <strong>{{ counts[label] }}</strong>
+                <small>{{ sentiment_pct[label] }}%</small>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="aspect-insights-card">
+          <div class="insight-card-head">
+            <div>
+              <h3>Automated Aspect Sentiment Summary</h3>
+              <p>Automatically generated from review text — distinct from individual customer quotes below.</p>
+            </div>
+            <span class="auto-badge">Automated NLP</span>
+          </div>
+
+          {% if aspect_summary.insights %}
+            <ul class="insight-bullets">
+              {% for ins in aspect_summary.insights %}
+                <li class="insight-bullet {{ ins.tone }}">
+                  <span class="insight-dot"></span>
+                  <span>{{ ins.text }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-muted small mb-3">Not enough aspect-specific mentions yet to generate automated aspect summaries.</p>
+          {% endif %}
+
+          {% if aspect_summary.aspects %}
+            <div class="aspect-bars mt-3">
+              {% for a in aspect_summary.aspects %}
+                <div class="aspect-bar-item">
+                  <div class="aspect-bar-top">
+                    <strong>{{ a.label }}</strong>
+                    <small>{{ a.total }} mention{{ '' if a.total == 1 else 's' }} · {{ a.positive_pct }}% pos / {{ a.negative_pct }}% neg</small>
+                  </div>
+                  <div class="aspect-stacked-track">
+                    <div class="seg-pos" style="width: {{ a.positive_pct }}%" title="Positive: {{ a.positive }}"></div>
+                    <div class="seg-neu" style="width: {{ a.neutral_pct }}%" title="Neutral: {{ a.neutral }}"></div>
+                    <div class="seg-neg" style="width: {{ a.negative_pct }}%" title="Negative: {{ a.negative }}"></div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if current_user.is_authenticated and not current_user.is_admin %}
+      <div class="review-form-card">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+          <h3 class="mb-0">{{ 'Edit your review' if existing_review else 'Write a customer review' }}</h3>
+          {% if user_verified_buyer %}
+            <span class="verified-badge">✓ Verified Purchase</span>
+          {% endif %}
+        </div>
+
+        {% if existing_review %}
+          <p>One review per customer account is allowed per product. Update your rating or review below.</p>
+        {% else %}
+          <p>Share honest feedback on quality, price, performance, or delivery.</p>
+        {% endif %}
+
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label" for="rating">Your rating</label>
+              <select class="form-select" id="rating" name="rating" required>
+                <option value="">Choose a rating</option>
+                <option value="5" {% if existing_review and existing_review.rating == 5 %}selected{% endif %}>★★★★★ — Excellent (5)</option>
+                <option value="4" {% if existing_review and existing_review.rating == 4 %}selected{% endif %}>★★★★ — Good (4)</option>
+                <option value="3" {% if existing_review and existing_review.rating == 3 %}selected{% endif %}>★★★ — Average (3)</option>
+                <option value="2" {% if existing_review and existing_review.rating == 2 %}selected{% endif %}>★★ — Poor (2)</option>
+                <option value="1" {% if existing_review and existing_review.rating == 1 %}selected{% endif %}>★ — Terrible (1)</option>
+              </select>
+            </div>
+            <div class="col-md-8">
+              <label class="form-label" for="body">Your review</label>
+              <textarea class="form-control" id="body" name="body"
+                        rows="3" minlength="5" maxlength="1200"
+                        placeholder="What did you like or dislike about quality, battery, design, or delivery?"
+                        required>{{ existing_review.body if existing_review else '' }}</textarea>
+            </div>
+          </div>
+          <button class="btn btn-primary rounded-pill px-4 mt-3">
+            {{ 'Update review & re-analyze' if existing_review else 'Submit review & analyze' }}
+          </button>
+        </form>
+      </div>
+    {% elif not current_user.is_authenticated %}
+      <div class="review-form-card d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div>
+          <h3 class="mb-1">Reviewed this product?</h3>
+          <p class="mb-0">Sign in to share your rating and feedback. Sentiment &amp; aspects are analyzed automatically.</p>
+        </div>
+        <a class="btn btn-primary rounded-pill px-4" href="{{ url_for('login', next=url_for('product_detail', product_id=product.id)) }}">
+          Sign in to review
+        </a>
+      </div>
+    {% endif %}
+
+    <div class="review-controls-bar">
+      <div class="review-count-note">
+        Showing {{ reviews|length }} of {{ filtered_total }} matching customer review{{ '' if filtered_total == 1 else 's' }}
+        {% if review_sentiment or review_rating or verified_only %}
+          <a href="{{ url_for('product_detail', product_id=product.id) }}#reviews" class="ms-2 clear-filter-link">Clear filters</a>
+        {% endif %}
+      </div>
+      <form method="get" action="{{ url_for('product_detail', product_id=product.id) }}#reviews" class="review-filter-form">
+        <select name="review_sort" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="recent" {% if review_sort == 'recent' %}selected{% endif %}>Most recent</option>
+          <option value="helpful" {% if review_sort == 'helpful' %}selected{% endif %}>Most helpful</option>
+          <option value="highest" {% if review_sort == 'highest' %}selected{% endif %}>Highest rating</option>
+          <option value="lowest" {% if review_sort == 'lowest' %}selected{% endif %}>Lowest rating</option>
+        </select>
+        <select name="sentiment" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">All sentiments</option>
+          {% for s in ('Positive', 'Neutral', 'Negative') %}
+            <option value="{{ s }}" {% if review_sentiment == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+        <select name="rating" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">All stars</option>
+          {% for s in (5, 4, 3, 2, 1) %}
+            <option value="{{ s }}" {% if review_rating == s %}selected{% endif %}>{{ s }} ★</option>
+          {% endfor %}
+        </select>
+        <label class="filter-check small">
+          <input type="checkbox" name="verified" value="1" {% if verified_only %}checked{% endif %} onchange="this.form.submit()">
+          Verified only
+        </label>
+      </form>
+    </div>
+
+    <div class="review-list">
+      {% for r in reviews %}
+        <article class="review-card">
+          <div class="review-avatar">{{ r.author.username[0]|upper }}</div>
+          <div class="review-content">
+            <div class="review-top">
+              <div class="d-flex align-items-center flex-wrap gap-2">
+                <strong>{{ r.author.username }}</strong>
+                {% if r.user_id in verified_user_ids %}
+                  <span class="verified-badge">✓ Verified Purchase</span>
+                {% endif %}
+              </div>
+              <span class="review-date">
+                {{ r.created_at.strftime('%d %b %Y') }}
+                {% if r.updated_at %}(edited){% endif %}
+              </span>
+            </div>
+
+            <div class="review-stars">
+              {{ '★' * r.rating }}<span>{{ '☆' * (5 - r.rating) }}</span>
+            </div>
+
+            <p>{{ r.body }}</p>
+
+            <div class="review-footer-row">
+              <div class="review-tags">
+                <span class="sentiment-pill {{ r.sentiment|lower }}">{{ r.sentiment }}</span>
+                {% set asp_map = review_aspect_tags.get(r.id, {}) %}
+                {% if asp_map %}
+                  {% for k, info in asp_map.items() %}
+                    <span class="aspect-chip {{ info.label|lower }}">{{ info.display }}: {{ info.label }}</span>
+                  {% endfor %}
+                {% elif r.aspects %}
+                  <span class="aspect-label">Topics: {{ r.aspects }}</span>
+                {% endif %}
+              </div>
+
+              <div class="helpful-actions">
+                {% if current_user.is_authenticated and current_user.id != r.user_id %}
+                  <form method="post" action="{{ url_for('toggle_helpful_vote', review_id=r.id) }}" class="helpful-vote-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="helpful-btn {% if r.id in user_voted_ids %}voted{% endif %}">
+                      👍 Helpful (<span class="helpful-num">{{ r.helpful_count }}</span>)
+                    </button>
+                  </form>
+                {% else %}
+                  <span class="helpful-static">👍 {{ r.helpful_count }} helpful</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </article>
+      {% else %}
+        <div class="empty-inline">No reviews match your current filter.</div>
+      {% endfor %}
+    </div>
+
+    {% if total_pages > 1 %}
+      <nav aria-label="Review pages" class="mt-4">
+        <ul class="pagination pagination-sm justify-content-center">
+          <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('product_detail', product_id=product.id, page=page-1, review_sort=review_sort, sentiment=review_sentiment, rating=review_rating, verified='1' if verified_only else None) }}#reviews">Previous</a>
+          </li>
+          <li class="page-item disabled"><span class="page-link">Page {{ page }} of {{ total_pages }}</span></li>
+          <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('product_detail', product_id=product.id, page=page+1, review_sort=review_sort, sentiment=review_sentiment, rating=review_rating, verified='1' if verified_only else None) }}#reviews">Next</a>
+          </li>
+        </ul>
+      </nav>
+    {% endif %}
+  </div>
+
+  {% if also_viewed %}
+  <div class="rec-section">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow muted-eyebrow">{{ 'CO-BROWSING HISTORY' if is_coview_based else 'DISCOVER MORE' }}</div>
+        <h2>Customers Also Viewed</h2>
+      </div>
+    </div>
+    <div class="row g-4">
+      {% for p in also_viewed %}
+        <div class="col-12 col-sm-6 col-lg-3">{{ render_product_card(p, stats_map, compare_ids) }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if similar_products %}
+  <div class="rec-section">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow muted-eyebrow">RELATED ALTERNATIVES</div>
+        <h2>Similar Products</h2>
+      </div>
+    </div>
+    <div class="row g-4">
+      {% for p in similar_products %}
+        <div class="col-12 col-sm-6 col-lg-3">{{ render_product_card(p, stats_map, compare_ids) }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if recently_viewed %}
+  <div class="rec-section">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow muted-eyebrow">YOUR HISTORY</div>
+        <h2>Recently Viewed</h2>
+      </div>
+    </div>
+    <div class="row g-4">
+      {% for p in recently_viewed %}
+        <div class="col-12 col-sm-6 col-lg-3">{{ render_product_card(p, stats_map, compare_ids) }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Compare products{% endblock %}
+
+{% block content %}
+<section class="container page-space">
+  <div class="compare-header">
+    <div>
+      <div class="eyebrow muted-eyebrow">SIDE-BY-SIDE EVALUATION</div>
+      <h1 class="page-title">Product Comparison</h1>
+      <p class="page-subtitle">Compare pricing, specifications, genuine ratings, and customer sentiment side by side (up to 4 products).</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+      {% if products %}
+        <form method="post" action="{{ url_for('clear_compare') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">Clear all</button>
+        </form>
+      {% endif %}
+      <a href="{{ url_for('index') }}#catalog" class="btn btn-outline-dark btn-sm rounded-pill px-3">Browse catalog</a>
+    </div>
+  </div>
+
+  {% if products|length < 4 %}
+  <div class="compare-picker-bar mb-4">
+    <form method="post" action="{{ url_for('toggle_compare', product_id=0) }}" id="compareQuickAddForm" class="d-flex gap-2 flex-wrap align-items-center">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="quickCompareSelect" class="small fw-semibold text-muted">Add product to compare:</label>
+      <select id="quickCompareSelect" class="form-select form-select-sm w-auto" required>
+        <option value="">Select a product...</option>
+        {% for ap in all_products %}
+          {% if ap not in products %}
+            <option value="{{ url_for('toggle_compare', product_id=ap.id) }}">{{ ap.name }} (₹{{ "{:,.0f}".format(ap.price) }})</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3">+ Add</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if products %}
+    <div class="table-responsive compare-table-wrap">
+      <table class="table compare-table align-middle">
+        <thead>
+          <tr>
+            <th class="compare-attr-col">Attribute</th>
+            {% for p in products %}
+              <th class="compare-prod-col">
+                <div class="compare-prod-head">
+                  <a href="{{ url_for('product_detail', product_id=p.id) }}" class="compare-thumb-wrap">
+                    <img src="{{ p.image_url }}" alt="{{ p.name }}">
+                  </a>
+                  <a href="{{ url_for('product_detail', product_id=p.id) }}" class="compare-prod-title">{{ p.name }}</a>
+                  <span class="badge bg-light text-dark border">{{ p.category }}</span>
+                  <div class="compare-head-actions mt-2">
+                    <form method="post" action="{{ url_for('add_to_cart', product_id=p.id) }}" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3" {% if p.stock <= 0 %}disabled{% endif %}>Add to bag</button>
+                    </form>
+                    <form method="post" action="{{ url_for('toggle_compare', product_id=p.id) }}" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-link btn-sm text-danger p-0 ms-2">Remove</button>
+                    </form>
+                  </div>
+                </div>
+              </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Price</th>
+            {% for p in products %}
+              <td>
+                <strong class="compare-price">₹{{ "{:,.2f}".format(p.price) }}</strong>
+                {% if p.has_discount %}
+                  <div class="small text-muted text-decoration-line-through">₹{{ "{:,.2f}".format(p.original_price) }}</div>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <th>Discount</th>
+            {% for p in products %}
+              <td>
+                {% if p.discount_percent > 0 %}
+                  <span class="badge-discount-inline">{{ p.discount_percent }}% OFF</span>
+                {% else %}
+                  <span class="text-muted">No active discount</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <th>Average Rating</th>
+            {% for p in products %}
+              {% set st = stats_map.get(p.id, {}) %}
+              <td>
+                {% if st.get('review_count', 0) > 0 %}
+                  <span class="star-strip">
+                    {% for i in range(5) %}
+                      <span class="{{ 'star-filled' if i < (st.get('avg_rating', 0)|int) else 'star-empty' }}">★</span>
+                    {% endfor %}
+                  </span>
+                  <strong>{{ st.get('avg_rating', 0) }}</strong> / 5
+                {% else %}
+                  <span class="text-muted">No ratings yet</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <th>Number of Reviews</th>
+            {% for p in products %}
+              {% set st = stats_map.get(p.id, {}) %}
+              <td><strong>{{ st.get('review_count', 0) }}</strong> reviews</td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <th>Positive Sentiment</th>
+            {% for p in products %}
+              {% set st = stats_map.get(p.id, {}) %}
+              <td>
+                {% if st.get('review_count', 0) > 0 %}
+                  <span class="sentiment-pill positive">{{ st.get('positive_pct', 0) }}% Positive</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <th>Negative Sentiment</th>
+            {% for p in products %}
+              {% set st = stats_map.get(p.id, {}) %}
+              <td>
+                {% if st.get('review_count', 0) > 0 %}
+                  <span class="sentiment-pill negative">{{ st.get('negative_pct', 0) }}% Negative</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+          <tr>
+            <th>Availability</th>
+            {% for p in products %}
+              <td>
+                {% if p.stock <= 0 %}
+                  <span class="stock-pill out">Out of stock</span>
+                {% elif p.stock <= 5 %}
+                  <span class="stock-pill low">Low stock ({{ p.stock }} left)</span>
+                {% else %}
+                  <span class="stock-pill in">In stock ({{ p.stock }} units)</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+
+          {% if spec_keys %}
+            <tr class="compare-section-row">
+              <th colspan="{{ products|length + 1 }}">Product Specifications</th>
+            </tr>
+            {% for sk in spec_keys %}
+              <tr>
+                <th>{{ sk }}</th>
+                {% for p in products %}
+                  <td>{{ p.specs_dict.get(sk, '—') }}</td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state border rounded-4">
+      <div class="empty-icon">⇄</div>
+      <h3>No products selected for comparison</h3>
+      <p>Click <strong>⇄ Compare</strong> on any product card or use the selector above to compare up to 4 items.</p>
+      <a href="{{ url_for('index') }}#catalog" class="btn btn-primary rounded-pill px-4">Explore products</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

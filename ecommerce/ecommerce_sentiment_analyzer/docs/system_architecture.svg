@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#081326"/>
+      <stop offset="1" stop-color="#111a2e"/>
+    </linearGradient>
+    <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c5cff"/>
+      <stop offset="1" stop-color="#4f8dff"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity=".28"/>
+    </filter>
+    <style>
+      .title { font: 700 28px Arial, sans-serif; fill: #f5f7ff; }
+      .subtitle { font: 14px Arial, sans-serif; fill: #8e9bb5; }
+      .section { font: 700 16px Arial, sans-serif; fill: #f5f7ff; }
+      .label { font: 700 14px Arial, sans-serif; fill: #f5f7ff; }
+      .body { font: 13px Arial, sans-serif; fill: #b6c1d8; }
+      .code { font: 12px Consolas, monospace; fill: #b9c9e8; }
+      .muted { font: 12px Arial, sans-serif; fill: #8795af; }
+      .card { fill: #111d33; stroke: #243452; stroke-width: 1; }
+      .codebox { fill: #18243a; stroke: #223451; stroke-width: 1; }
+      .line { stroke: #33486e; stroke-width: 2; fill: none; }
+      .accent { fill: #8d78ff; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#bg)"/>
+  <rect x="22" y="22" width="1556" height="956" rx="22" fill="none" stroke="#1b2b48"/>
+  <rect x="46" y="42" width="44" height="44" rx="10" fill="url(#purple)"/>
+  <text x="68" y="71" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700" fill="#fff">SA</text>
+  <text x="108" y="67" class="title">E-Commerce Sentiment Analyzer - System Architecture</text>
+  <text x="108" y="88" class="subtitle">Interactive, role-based architecture for Flask, SQLAlchemy, SQLite and automated customer-review insights.</text>
+
+  <rect x="46" y="122" width="1025" height="812" rx="14" class="card" filter="url(#shadow)"/>
+  <rect x="1092" y="122" width="462" height="812" rx="14" class="card" filter="url(#shadow)"/>
+
+  <text x="72" y="158" class="section">System Overview</text>
+  <text x="72" y="181" class="muted">Full-stack local web application and review intelligence flow</text>
+  <text x="72" y="205" class="body">Customers browse products, manage a session cart, checkout, and submit reviews.</text>
+  <text x="72" y="224" class="body">Administrators inspect sentiment metrics and re-analyze stored feedback.</text>
+
+  <!-- Frontend -->
+  <rect x="72" y="254" width="42" height="42" rx="10" fill="#725cff"/>
+  <text x="93" y="280" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="#fff">UI</text>
+  <text x="130" y="270" class="label">Browser and Jinja Frontend</text>
+  <text x="130" y="290" class="body">HTML templates, responsive CSS, forms and Chart.js analytics.</text>
+  <rect x="130" y="309" width="900" height="106" rx="8" class="codebox"/>
+  <text x="151" y="334" class="code">templates/</text>
+  <text x="151" y="354" class="code">  index.html       product.html       auth.html</text>
+  <text x="151" y="374" class="code">  cart.html         orders.html        admin.html</text>
+  <text x="151" y="394" class="code">static/css/style.css   |   dashboard charts</text>
+
+  <!-- Backend -->
+  <rect x="72" y="448" width="42" height="42" rx="10" fill="#4e8fff"/>
+  <text x="93" y="474" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="#fff">API</text>
+  <text x="130" y="464" class="label">Flask Application Layer</text>
+  <text x="130" y="484" class="body">Routing, authentication, role checks, catalogue, cart, checkout and reviews.</text>
+  <rect x="130" y="503" width="900" height="106" rx="8" class="codebox"/>
+  <text x="151" y="528" class="code">app.py</text>
+  <text x="151" y="548" class="code">  /  /product/&lt;id&gt;  /register  /login  /logout</text>
+  <text x="151" y="568" class="code">  /cart/*  /checkout  /orders  /admin</text>
+  <text x="151" y="588" class="code">  Flask-Login + Werkzeug password hashing</text>
+
+  <!-- Services -->
+  <rect x="72" y="642" width="42" height="42" rx="10" fill="#e171ff"/>
+  <text x="93" y="668" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="#fff">AI</text>
+  <text x="130" y="658" class="label">Review Intelligence Services</text>
+  <text x="130" y="678" class="body">Sentiment labels, confidence scores and keyword-based product aspect detection.</text>
+  <rect x="130" y="697" width="900" height="106" rx="8" class="codebox"/>
+  <text x="151" y="722" class="code">sentiment_service.py</text>
+  <text x="151" y="742" class="code">  VADER sentiment analyzer (preferred)</text>
+  <text x="151" y="762" class="code">  transparent lexicon fallback (offline mode)</text>
+  <text x="151" y="782" class="code">  aspects: quality, price, delivery, battery, performance, design</text>
+
+  <!-- DB -->
+  <rect x="72" y="836" width="42" height="42" rx="10" fill="#2fc5b2"/>
+  <text x="93" y="862" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="#fff">DB</text>
+  <text x="130" y="852" class="label">SQLite Persistence</text>
+  <text x="130" y="872" class="body">SQLAlchemy models for users, products, reviews, orders and order items.</text>
+
+  <!-- Right panel -->
+  <text x="1118" y="158" class="section">Roles and Permissions</text>
+  <text x="1118" y="181" class="muted">Flask-Login authentication with admin authorization</text>
+  <line x1="1118" y1="198" x2="1528" y2="198" stroke="#263958"/>
+
+  <text x="1118" y="228" class="label">Customer</text>
+  <text x="1118" y="250" class="body">Browse catalogue, search and filter</text>
+  <text x="1118" y="269" class="body">Manage cart and simulated checkout</text>
+  <text x="1118" y="288" class="body">Submit one review per product</text>
+  <rect x="1118" y="301" width="104" height="25" rx="12" fill="#233654"/>
+  <text x="1170" y="318" text-anchor="middle" class="muted">authenticated</text>
+
+  <text x="1330" y="228" class="label">Administrator</text>
+  <text x="1330" y="250" class="body">View sentiment dashboard</text>
+  <text x="1330" y="269" class="body">Filter negative feedback</text>
+  <text x="1330" y="288" class="body">Re-analyze stored reviews</text>
+  <rect x="1330" y="301" width="91" height="25" rx="12" fill="#493d78"/>
+  <text x="1375" y="318" text-anchor="middle" class="muted">is_admin</text>
+
+  <text x="1118" y="370" class="section">Key Features</text>
+  <text x="1128" y="398" class="body">• Product catalogue with search and categories</text>
+  <text x="1128" y="420" class="body">• Session-based cart and simulated checkout</text>
+  <text x="1128" y="442" class="body">• Hashed passwords and protected admin routes</text>
+  <text x="1128" y="464" class="body">• Sentiment counts and aspect insights</text>
+  <text x="1128" y="486" class="body">• Unique review per user and product</text>
+
+  <line x1="1118" y1="510" x2="1528" y2="510" stroke="#263958"/>
+  <text x="1118" y="542" class="section">Data Flow</text>
+  <circle cx="1138" cy="579" r="15" fill="#725cff"/><text x="1138" y="585" text-anchor="middle" class="label">1</text>
+  <text x="1165" y="579" class="label">Authentication</text>
+  <text x="1165" y="599" class="body">Login session gates reviews, orders and admin analytics.</text>
+  <circle cx="1138" cy="637" r="15" fill="#4e8fff"/><text x="1138" y="643" text-anchor="middle" class="label">2</text>
+  <text x="1165" y="637" class="label">Commerce</text>
+  <text x="1165" y="657" class="body">Products and cart actions read and write SQLite records.</text>
+  <circle cx="1138" cy="695" r="15" fill="#e171ff"/><text x="1138" y="701" text-anchor="middle" class="label">3</text>
+  <text x="1165" y="695" class="label">Review Analysis</text>
+  <text x="1165" y="715" class="body">Text is classified, scored and stored with detected aspects.</text>
+
+  <line x1="1118" y1="748" x2="1528" y2="748" stroke="#263958"/>
+  <text x="1118" y="780" class="section">Technology Stack</text>
+  <text x="1118" y="807" class="body">Frontend: Jinja2, HTML, CSS, Chart.js</text>
+  <text x="1118" y="829" class="body">Backend: Python, Flask, Flask-Login</text>
+  <text x="1118" y="851" class="body">Database: SQLite via SQLAlchemy</text>
+  <text x="1118" y="873" class="body">Analysis: VADER + local lexicon fallback</text>
+  <text x="1118" y="908" class="muted">E-Commerce Sentiment Analyzer Architecture</text>
+
+  <!-- subtle flow connectors -->
+  <path d="M1050 361 H1070 V750 H1050" class="line" opacity=".55"/>
+  <path d="M1050 556 H1070 V750" class="line" opacity=".55"/>
+  <path d="M1050 750 H1070" class="line" opacity=".55"/>
+</svg>

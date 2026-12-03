@@ -1,0 +1,77 @@
+{% macro render_product_card(p, stats_map, compare_ids, badge_text='') %}
+{% set st = stats_map.get(p.id, {}) %}
+{% set avg = st.get('avg_rating', p.average_rating) %}
+{% set rev_cnt = st.get('review_count', p.reviews|length) %}
+{% set pos_pct = st.get('positive_pct', 0) %}
+{% set is_comparing = p.id in compare_ids %}
+<article class="product-card">
+  <div class="product-image-wrap">
+    <a href="{{ url_for('product_detail', product_id=p.id) }}" class="product-image-link">
+      <img src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy"
+           onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22300%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22%23eef2ed%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23607365%22 font-family=%22sans-serif%22 font-size=%2216%22%3ENexaMart%3C/text%3E%3C/svg%3E';">
+    </a>
+    <div class="card-badges">
+      {% if p.discount_percent > 0 %}
+        <span class="badge-discount">-{{ p.discount_percent }}% OFF</span>
+      {% endif %}
+      {% if badge_text %}
+        <span class="badge-shelf">{{ badge_text }}</span>
+      {% else %}
+        <span class="image-tag">{{ p.category }}</span>
+      {% endif %}
+    </div>
+    <form method="post" action="{{ url_for('toggle_compare', product_id=p.id) }}" class="compare-pin-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="compare-pin-btn {% if is_comparing %}active{% endif %}" title="{{ 'Remove from comparison' if is_comparing else 'Add to comparison' }}">
+        {{ '✓ Comparing' if is_comparing else '⇄ Compare' }}
+      </button>
+    </form>
+  </div>
+
+  <div class="product-info">
+    <div class="product-meta-top">
+      <span class="product-category">{{ p.category }}</span>
+      {% if p.stock <= 0 %}
+        <span class="stock-pill out">Out of stock</span>
+      {% elif p.stock <= 5 %}
+        <span class="stock-pill low">Only {{ p.stock }} left</span>
+      {% else %}
+        <span class="stock-pill in">In stock</span>
+      {% endif %}
+    </div>
+
+    <h3><a href="{{ url_for('product_detail', product_id=p.id) }}">{{ p.name }}</a></h3>
+
+    <div class="product-rating-row">
+      {% if rev_cnt > 0 %}
+        <span class="star-strip" aria-label="Rated {{ avg }} out of 5">
+          {% set full_stars = avg|int %}
+          {% for i in range(5) %}
+            <span class="{{ 'star-filled' if i < full_stars else 'star-empty' }}">★</span>
+          {% endfor %}
+        </span>
+        <strong>{{ avg }}</strong>
+        <small>({{ rev_cnt }})</small>
+        <span class="sentiment-micro positive">{{ pos_pct|round(0)|int }}% pos</span>
+      {% else %}
+        <small class="text-muted">No reviews yet</small>
+      {% endif %}
+    </div>
+
+    <div class="product-buy">
+      <div class="price-block">
+        <strong>₹{{ "{:,.0f}".format(p.price) }}</strong>
+        {% if p.has_discount %}
+          <span class="price-strike">₹{{ "{:,.0f}".format(p.original_price) }}</span>
+        {% endif %}
+      </div>
+      <form action="{{ url_for('add_to_cart', product_id=p.id) }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="add-btn" {% if p.stock <= 0 %}disabled title="Out of stock"{% else %}title="Add {{ p.name }} to cart"{% endif %} aria-label="Add {{ p.name }} to cart">
+          {{ '×' if p.stock <= 0 else '+' }}
+        </button>
+      </form>
+    </div>
+  </div>
+</article>
+{% endmacro %}

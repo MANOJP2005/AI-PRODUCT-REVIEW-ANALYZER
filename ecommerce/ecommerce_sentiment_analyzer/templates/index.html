@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% from "_product_card.html" import render_product_card %}
+{% block title %}Shop smarter{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="eyebrow-dot"></span> INTELLIGENT SHOPPING · REAL SENTIMENT</div>
+      <h1>Shop smarter with<br><em>verified insights.</em></h1>
+      <p>Explore curated electronics, wearables, home essentials, and lifestyle gear backed by aspect-level sentiment analysis and side-by-side comparisons.</p>
+      <div class="hero-actions">
+        <a href="#catalog" class="btn btn-primary btn-lg rounded-pill px-4">Explore catalog <span class="ms-2">↘</span></a>
+        <a href="{{ url_for('index', discount_only='1') }}#catalog" class="btn btn-outline-dark btn-lg rounded-pill px-4">View deals</a>
+      </div>
+      <div class="hero-trust-row">
+        <span>★ Genuine ratings</span>
+        <span>✦ Aspect-level NLP</span>
+        <span>⇄ Side-by-side compare</span>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-orbit orbit-one"></div>
+      <div class="hero-orbit orbit-two"></div>
+      {% set hero_item = featured_products[0] if featured_products else (products[0] if products else None) %}
+      {% if hero_item %}
+        {% set hero_st = stats_map.get(hero_item.id, {}) %}
+        <a href="{{ url_for('product_detail', product_id=hero_item.id) }}" class="hero-product-card">
+          <div class="hero-product-image">
+            <img src="{{ hero_item.image_url }}" alt="{{ hero_item.name }}">
+          </div>
+          <div class="hero-product-meta">
+            <span>FEATURED PICK · {{ hero_item.category|upper }}</span>
+            <strong>{{ hero_item.name }}</strong>
+            <div class="hero-meta-bottom">
+              <span>★ {{ hero_st.get('avg_rating', hero_item.average_rating) }} ({{ hero_st.get('review_count', 0) }})</span>
+              <strong>₹{{ "{:,.0f}".format(hero_item.price) }}</strong>
+            </div>
+          </div>
+        </a>
+      {% endif %}
+      <div class="floating-chip chip-top"><span class="chip-dot positive-dot"></span> Sentiment-verified reviews</div>
+      <div class="floating-chip chip-bottom"><span class="chip-star">★</span> Smart recommendations</div>
+    </div>
+  </div>
+</section>
+
+<section class="category-strip">
+  <div class="container">
+    <div class="category-pills">
+      <a href="{{ url_for('index') }}#catalog" class="cat-pill {% if not category and not discount_only %}active{% endif %}">All Categories</a>
+      <a href="{{ url_for('index', discount_only='1') }}#catalog" class="cat-pill deal-pill {% if discount_only %}active{% endif %}">Deals &amp; Offers</a>
+      {% for c in categories %}
+        <a href="{{ url_for('index', category=c) }}#catalog" class="cat-pill {% if category == c %}active{% endif %}">{{ c }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if not is_filtering %}
+
+  {% if recently_viewed %}
+  <section class="container shelf-space">
+    <div class="shelf-header">
+      <div>
+        <div class="eyebrow muted-eyebrow">PICK UP WHERE YOU LEFT OFF</div>
+        <h2>Recently Viewed</h2>
+      </div>
+      <a href="#catalog" class="shelf-link">Browse all →</a>
+    </div>
+    <div class="row g-4">
+      {% for p in recently_viewed %}
+        <div class="col-12 col-sm-6 col-lg-3">{{ render_product_card(p, stats_map, compare_ids, 'Viewed') }}</div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if recommended_products %}
+  <section class="container shelf-space">
+    <div class="shelf-header">
+      <div>
+        <div class="eyebrow muted-eyebrow">{{ 'PERSONALIZED PICKS' if rec_personalized else 'SMART STARTER PICKS' }}</div>
+        <h2>Recommended For You</h2>
+        <p class="shelf-sub">{{ rec_reason }}</p>
+      </div>
+      <a href="{{ url_for('index', sort='rating') }}#catalog" class="shelf-link">See top rated →</a>
+    </div>
+    <div class="row g-4">
+      {% for p in recommended_products %}
+        <div class="col-12 col-sm-6 col-lg-3">{{ render_product_card(p, stats_map, compare_ids, 'For You' if rec_personalized else 'Top Pick') }}</div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if discounted_products %}
+  <section class="shelf-band">
+    <div class="container shelf-space">
+      <div class="shelf-header">
+        <div>
+          <div class="eyebrow muted-eyebrow">LIMITED OFFERS</div>
+          <h2>Deals &amp; Discounted Products</h2>
+          <p class="shelf-sub">Real savings calculated from original MRP.</p>
+        </div>
+        <a href="{{ url_for('index', discount_only='1', sort='discount') }}#catalog" class="shelf-link">All deals →</a>
+      </div>
+      <div class="row g-4">
+        {% for p in discounted_products %}
+          <div class="col-12 col-sm-6 col-lg-3">{{ render_product_card(p, stats_map, compare_ids) }}</div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="container shelf-space">
+    <div class="shelf-header">
+      <div>
+        <div class="eyebrow muted-eyebrow">CURATED HIGHLIGHTS</div>
+        <h2>Featured Products</h2>
+      </div>
+      <a href="{{ url_for('index', sort='featured') }}#catalog" class="shelf-link">Explore featured →</a>
+    </div>
+    <div class="row g-4">
+      {% for p in featured_products %}
+        <div class="col-12 col-sm-6 col-lg-3">{{ render_product_card(p, stats_map, compare_ids, 'Featured') }}</div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="container shelf-space">
+    <div class="shelf-header">
+      <div>
+        <div class="eyebrow muted-eyebrow">POPULAR RIGHT NOW</div>
+        <h2>Trending &amp; Best-Selling</h2>
+        <p class="shelf-sub">Ranked by live shopper views, order volume, and positive review momentum.</p>
+      </div>
+      <a href="{{ url_for('index', sort='bestselling') }}#catalog" class="shelf-link">View best sellers →</a>
+    </div>
+    <ul class="nav nav-pills shelf-tabs mb-4" id="popularityTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="trending-tab" data-bs-toggle="pill" data-bs-target="#trendingPane" type="button" role="tab">Trending Now</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="bestselling-tab" data-bs-toggle="pill" data-bs-target="#bestsellingPane" type="button" role="tab">Best Sellers</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="toprated-tab" data-bs-toggle="pill" data-bs-target="#topratedPane" type="button" role="tab">Top Rated</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="newarrivals-tab" data-bs-toggle="pill" data-bs-target="#newarrivalsPane" type="button" role="tab">New Arrivals</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="toppicks-tab" data-bs-toggle="pill" data-bs-target="#toppicksPane" type="button" role="tab">Top Picks For You</button>
+      </li>
+    </ul>
+    <div class="tab-content">
+      <div class="tab-pane fade show active" id="trendingPane" role="tabpanel">
+        <div class="row g-4">
+          {% for p in trending_products %}
+            <div class="col-12 col-sm-6 col-lg-3">{{ render_product_card(p, stats_map, compare_ids, 'Trending') }}</div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="tab-pane fade" id="bestsellingPane" role="tabpanel">
+        <div class="row g-4">
+          {% for p in bestselling_products %}
+            <div class="col-12 col-sm-6 col-lg-3">{{ render_product_card(p, stats_map, compare_ids, 'Best Seller') }}</div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="tab-pane fade" id="topratedPane" role="tabpanel">
+        <div class="row g-4">
+          {% for p in top_rated_products %}
+            <div class="col-12 col-sm-6 col-lg-3">{{ render_product_card(p, stats_map, compare_ids, 'Top Rated') }}</div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="tab-pane fade" id="newarrivalsPane" role="tabpanel">
+        <div class="row g-4">
+          {% for p in new_arrivals %}
+            <div class="col-12 col-sm-6 col-lg-3">{{ render_product_card(p, stats_map, compare_ids, 'New') }}</div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="tab-pane fade" id="toppicksPane" role="tabpanel">
+        <div class="row g-4">
+          {% for p in top_picks %}
+            <div class="col-12 col-sm-6 col-lg-3">{{ render_product_card(p, stats_map, compare_ids, 'Top Pick') }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+{% endif %}
+
+<section class="container section-space" id="catalog">
+  <div class="section-heading">
+    <div>
+      <div class="eyebrow muted-eyebrow">THE FULL COLLECTION</div>
+      <h2>{% if q %}Results for "{{ q }}"{% elif category %}{{ category }}{% else %}Explore all products{% endif %}</h2>
+      <p>Filter by price, customer rating, stock availability, and deals.</p>
+    </div>
+    <span class="product-count">{{ products|length }} product{{ '' if products|length == 1 else 's' }}</span>
+  </div>
+
+  <form class="advanced-filter-bar" method="get" action="{{ url_for('index') }}#catalog">
+    <div class="filter-row-main">
+      <div class="filter-search">
+        <span>⌕</span>
+        <input name="q" value="{{ q }}" placeholder="Search by product name, feature, or category...">
+      </div>
+      <select class="form-select" name="category" aria-label="Category">
+        <option value="">All categories</option>
+        {% for c in categories %}
+          <option value="{{ c }}" {% if category == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+      <select class="form-select" name="sort" aria-label="Sort products">
+        <option value="featured" {% if sort == 'featured' %}selected{% endif %}>Sort: Featured</option>
+        <option value="bestselling" {% if sort == 'bestselling' %}selected{% endif %}>Sort: Best Selling</option>
+        <option value="rating" {% if sort == 'rating' %}selected{% endif %}>Sort: Top Rated</option>
+        <option value="discount" {% if sort == 'discount' %}selected{% endif %}>Sort: Biggest Discount</option>
+        <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Sort: Newest</option>
+        <option value="price-low" {% if sort == 'price-low' %}selected{% endif %}>Price: Low to High</option>
+        <option value="price-high" {% if sort == 'price-high' %}selected{% endif %}>Price: High to Low</option>
+      </select>
+      <button class="btn btn-dark rounded-pill px-4" type="submit">Apply</button>
+    </div>
+
+    <div class="filter-row-sub">
+      <div class="price-inputs">
+        <label class="small text-muted">Price ₹</label>
+        <input type="number" min="0" step="100" name="min_price" value="{{ min_price if min_price is not none else '' }}" placeholder="Min" class="form-control form-control-sm">
+        <span>–</span>
+        <input type="number" min="0" step="100" name="max_price" value="{{ max_price if max_price is not none else '' }}" placeholder="Max" class="form-control form-control-sm">
+      </div>
+      <select class="form-select form-select-sm w-auto" name="min_rating" aria-label="Minimum rating">
+        <option value="">Any rating</option>
+        <option value="4" {% if min_rating == 4 %}selected{% endif %}>4★ &amp; up</option>
+        <option value="3" {% if min_rating == 3 %}selected{% endif %}>3★ &amp; up</option>
+        <option value="2" {% if min_rating == 2 %}selected{% endif %}>2★ &amp; up</option>
+      </select>
+      <label class="filter-check">
+        <input type="checkbox" name="in_stock" value="1" {% if in_stock %}checked{% endif %}> In stock only
+      </label>
+      <label class="filter-check">
+        <input type="checkbox" name="discount_only" value="1" {% if discount_only %}checked{% endif %}> Deals only
+      </label>
+      {% if is_filtering %}
+        <a href="{{ url_for('index') }}#catalog" class="clear-filter-link">Reset filters</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <div class="row g-4 product-grid">
+    {% for p in products %}
+      <div class="col-12 col-sm-6 col-lg-4">
+        {{ render_product_card(p, stats_map, compare_ids) }}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">⌕</div>
+        <h3>No matching products found</h3>
+        <p>Try adjusting your search keywords, price range, or category filter.</p>
+        <a href="{{ url_for('index') }}#catalog" class="btn btn-outline-dark rounded-pill px-4">Clear all filters</a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="insight-band">
+  <div class="container insight-inner">
+    <div class="insight-icon">✳</div>
+    <div>
+      <div class="eyebrow">BEYOND THE STAR RATING</div>
+      <h2>Understand what customers really think.</h2>
+      <p>Every review is analyzed for sentiment and key product aspects — quality, price, delivery, performance, battery, design, and comfort — so you can buy with clarity.</p>
+    </div>
+    <a href="{{ url_for('compare_products') }}" class="btn btn-light rounded-pill px-4">Compare products ↗</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,456 @@
+{% extends "base.html" %}
+{% block title %}Admin analytics{% endblock %}
+
+{% block content %}
+<section class="container page-space admin-page">
+  <div class="admin-heading">
+    <div>
+      <div class="eyebrow muted-eyebrow">INSIGHT STUDIO / ADMIN ANALYTICS</div>
+      <h1 class="page-title">Executive Store &amp; Sentiment Dashboard</h1>
+      <p class="page-subtitle">Live metrics connected strictly to stored orders, products, views, and customer reviews.</p>
+    </div>
+    <form method="post" action="{{ url_for('reanalyze_reviews') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-dark rounded-pill">↻ Re-analyze all reviews</button>
+    </form>
+  </div>
+
+  <!-- Row 1: Primary KPI Cards (1-4 + sentiment summary) -->
+  <div class="metric-grid-6">
+    <div class="metric-card">
+      <span>Total products</span>
+      <strong>{{ product_count }}</strong>
+      <small>Active in catalog</small>
+    </div>
+    <div class="metric-card">
+      <span>Registered customers</span>
+      <strong>{{ customer_count }}</strong>
+      <small>{{ user_count }} total accounts incl. admin</small>
+    </div>
+    <div class="metric-card">
+      <span>Total orders</span>
+      <strong>{{ order_count }}</strong>
+      <small>Recorded checkout orders</small>
+    </div>
+    <div class="metric-card metric-highlight">
+      <span>Total revenue</span>
+      <strong>₹{{ "{:,.0f}".format(total_revenue) }}</strong>
+      <small>From actual placed orders</small>
+    </div>
+    <div class="metric-card">
+      <span>Total reviews</span>
+      <strong>{{ total }}</strong>
+      <small>Avg rating: {{ avg_store_rating }} ★</small>
+    </div>
+    <div class="metric-card metric-highlight">
+      <span>Positive sentiment</span>
+      <strong>{{ percentages['Positive'] }}%</strong>
+      <small>{{ counts['Positive'] }} positive · {{ counts['Negative'] }} neg</small>
+    </div>
+  </div>
+
+  <!-- Row 2: Sentiment Doughnut + Rating Distribution + Sentiment per Product -->
+  <div class="row g-4 dashboard-charts mt-1">
+    <div class="col-lg-4">
+      <div class="dashboard-card chart-card">
+        <div class="card-heading">
+          <div>
+            <h3>Sentiment Distribution</h3>
+            <p>Positive, Neutral &amp; Negative review share</p>
+          </div>
+        </div>
+        <div class="donut-wrap">
+          <canvas id="sentimentChart"></canvas>
+          <div class="donut-center">
+            <strong>{{ total }}</strong>
+            <span>reviews</span>
+          </div>
+        </div>
+        <div class="legend-list">
+          <div><span class="legend-dot pos"></span>Positive <strong>{{ percentages['Positive'] }}% ({{ counts['Positive'] }})</strong></div>
+          <div><span class="legend-dot neu"></span>Neutral <strong>{{ percentages['Neutral'] }}% ({{ counts['Neutral'] }})</strong></div>
+          <div><span class="legend-dot neg"></span>Negative <strong>{{ percentages['Negative'] }}% ({{ counts['Negative'] }})</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="dashboard-card chart-card">
+        <div class="card-heading">
+          <div>
+            <h3>Rating Distribution</h3>
+            <p>1-star to 5-star breakdown across catalog</p>
+          </div>
+        </div>
+        <div class="bar-chart-wrap-sm">
+          <canvas id="ratingDistChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="dashboard-card chart-card">
+        <div class="card-heading">
+          <div>
+            <h3>Category Performance</h3>
+            <p>Avg rating &amp; positive % by category</p>
+          </div>
+        </div>
+        <div class="bar-chart-wrap-sm">
+          <canvas id="categoryChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Sentiment Trends Over Time + Customer Review Activity -->
+  <div class="row g-4 mt-1">
+    <div class="col-lg-6">
+      <div class="dashboard-card chart-card">
+        <div class="card-heading">
+          <div>
+            <h3>Sentiment Trends Over Time</h3>
+            <p>Daily Positive, Neutral &amp; Negative review volume</p>
+          </div>
+        </div>
+        <div class="bar-chart-wrap">
+          <canvas id="sentimentTrendChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="dashboard-card chart-card">
+        <div class="card-heading">
+          <div>
+            <h3>Customer Review Activity</h3>
+            <p>Daily review submissions &amp; average star rating</p>
+          </div>
+        </div>
+        <div class="bar-chart-wrap">
+          <canvas id="reviewActivityChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 4: Product Sentiment Comparison Stacked Bar -->
+  <div class="row g-4 mt-1">
+    <div class="col-12">
+      <div class="dashboard-card chart-card">
+        <div class="card-heading">
+          <div>
+            <h3>Product Sentiment Breakdown</h3>
+            <p>Positive, Neutral &amp; Negative review counts for every product</p>
+          </div>
+        </div>
+        <div class="bar-chart-wrap">
+          <canvas id="productChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 5: Most Popular, Best-Rated & Products to Watch -->
+  <div class="row g-4 mt-1">
+    <div class="col-lg-4">
+      <div class="dashboard-card">
+        <div class="card-heading">
+          <div>
+            <h3>Most Popular Products</h3>
+            <p>Ranked by units sold, views &amp; review activity</p>
+          </div>
+        </div>
+        {% for p in most_popular %}
+          {% set st = stats_map.get(p.id, {}) %}
+          <div class="rank-row">
+            <span class="rank-idx">{{ loop.index }}</span>
+            <div class="rank-info">
+              <a href="{{ url_for('product_detail', product_id=p.id) }}"><strong>{{ p.name }}</strong></a>
+              <small>{{ st.get('units_sold', 0) }} sold · {{ st.get('view_count', 0) }} views · {{ st.get('review_count', 0) }} reviews</small>
+            </div>
+            <span class="badge bg-light text-dark border">★ {{ st.get('avg_rating', 0) }}</span>
+          </div>
+        {% else %}
+          <p class="empty-inline">No products available.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="dashboard-card">
+        <div class="card-heading">
+          <div>
+            <h3>Best-Rated Products</h3>
+            <p>Bayesian-weighted rating &amp; positive sentiment</p>
+          </div>
+        </div>
+        {% for p in best_rated %}
+          {% set st = stats_map.get(p.id, {}) %}
+          <div class="rank-row">
+            <span class="rank-idx gold">{{ loop.index }}</span>
+            <div class="rank-info">
+              <a href="{{ url_for('product_detail', product_id=p.id) }}"><strong>{{ p.name }}</strong></a>
+              <small>{{ st.get('positive_pct', 0) }}% positive ({{ st.get('review_count', 0) }} reviews)</small>
+            </div>
+            <span class="sentiment-pill positive">{{ st.get('avg_rating', 0) }} ★</span>
+          </div>
+        {% else %}
+          <p class="empty-inline">No rated products yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="dashboard-card">
+        <div class="card-heading">
+          <div>
+            <h3>Products to Watch</h3>
+            <p>Ranked by share of negative reviews</p>
+          </div>
+        </div>
+        {% for item in negative_products %}
+          <div class="watch-row">
+            <div class="watch-icon">!</div>
+            <div class="watch-info">
+              <a href="{{ url_for('product_detail', product_id=item.product.id) }}"><strong>{{ item.product.name }}</strong></a>
+              <small>{{ item.negative }} negative of {{ item.total }} reviews</small>
+              <div class="progress"><div class="progress-bar bg-danger" style="width:{{ item.percent }}%"></div></div>
+            </div>
+            <strong>{{ item.percent }}%</strong>
+          </div>
+        {% else %}
+          <p class="empty-inline">No product reviews yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 6: Top Performing Products Table & Aspect Mentions -->
+  <div class="row g-4 mt-1">
+    <div class="col-lg-7">
+      <div class="dashboard-card">
+        <div class="card-heading">
+          <div>
+            <h3>Top-Performing Products</h3>
+            <p>Actual recorded revenue, units sold, rating &amp; positive sentiment</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0 admin-mini-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Units Sold</th>
+                <th>Revenue</th>
+                <th>Rating</th>
+                <th>Positive %</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tp in top_performing %}
+                <tr>
+                  <td>
+                    <a href="{{ url_for('product_detail', product_id=tp.product.id) }}" class="fw-semibold">{{ tp.product.name }}</a>
+                    <div class="small text-muted">{{ tp.product.category }}</div>
+                  </td>
+                  <td>{{ tp.units_sold }}</td>
+                  <td><strong>₹{{ "{:,.0f}".format(tp.revenue) }}</strong></td>
+                  <td>{{ tp.avg_rating }} ★ <small class="text-muted">({{ tp.review_count }})</small></td>
+                  <td><span class="sentiment-pill positive">{{ tp.positive_pct }}%</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="dashboard-card">
+        <div class="card-heading">
+          <div>
+            <h3>Aspect Mentions &amp; Category Summary</h3>
+            <p>Keyword-matched topics across {{ total }} reviews</p>
+          </div>
+        </div>
+        <div class="aspect-cloud mb-3">
+          {% for a, count in aspect_counts.items() %}
+            <span>{{ a|aspect_label }} <b>{{ count }}</b></span>
+          {% else %}
+            <p class="empty-inline">No aspect mentions yet.</p>
+          {% endfor %}
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0 admin-mini-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Products</th>
+                <th>Avg ★</th>
+                <th>Revenue</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cp in category_performance %}
+                <tr>
+                  <td><strong>{{ cp.category }}</strong></td>
+                  <td>{{ cp.product_count }}</td>
+                  <td>{{ cp.avg_rating }}</td>
+                  <td>₹{{ "{:,.0f}".format(cp.revenue) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 7: Quick Inventory & Discount Management -->
+  <div class="dashboard-card review-table-card mt-4" id="catalog">
+    <div class="card-heading table-heading">
+      <div>
+        <h3>Catalog, Stock &amp; Pricing Control</h3>
+        <p>Manage product pricing, MRP discounts, stock levels, and featured placement</p>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table align-middle review-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Price (₹)</th>
+            <th>Original MRP (₹)</th>
+            <th>Stock</th>
+            <th>Featured</th>
+            <th>Save</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+            <tr>
+              <td>
+                <strong>{{ p.name }}</strong>
+                <small>{{ p.category }} · {{ stats_map.get(p.id, {}).get('review_count', 0) }} reviews</small>
+              </td>
+              <form method="post" action="{{ url_for('admin_update_product', product_id=p.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <td><input type="number" step="1" min="1" name="price" value="{{ p.price|int }}" class="form-control form-control-sm" style="width:105px"></td>
+                <td><input type="number" step="1" min="0" name="original_price" value="{{ p.original_price|int if p.original_price else '' }}" placeholder="None" class="form-control form-control-sm" style="width:105px"></td>
+                <td><input type="number" step="1" min="0" name="stock" value="{{ p.stock }}" class="form-control form-control-sm" style="width:80px"></td>
+                <td><input type="checkbox" name="is_featured" value="1" {% if p.is_featured %}checked{% endif %}></td>
+                <td><button type="submit" class="btn btn-sm btn-outline-dark rounded-pill px-3">Save</button></td>
+              </form>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Row 8: Paginated Review Explorer -->
+  <div class="dashboard-card review-table-card" id="reviewExplorer">
+    <div class="card-heading table-heading">
+      <div>
+        <h3>Review Explorer</h3>
+        <p>Showing {{ reviews|length }} of {{ pagination.total }} reviews (Page {{ pagination.page }} of {{ pagination.pages or 1 }})</p>
+      </div>
+      <form class="review-filters" method="get" action="{{ url_for('admin_dashboard') }}#reviewExplorer">
+        <select class="form-select form-select-sm" name="sentiment">
+          <option value="">All sentiments</option>
+          {% for s in ['Positive','Neutral','Negative'] %}
+            <option value="{{ s }}" {% if sentiment_filter == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+        <select class="form-select form-select-sm" name="rating">
+          <option value="">All stars</option>
+          {% for r_val in [5,4,3,2,1] %}
+            <option value="{{ r_val }}" {% if rating_filter == r_val %}selected{% endif %}>{{ r_val }} ★</option>
+          {% endfor %}
+        </select>
+        <select class="form-select form-select-sm" name="product">
+          <option value="">All products</option>
+          {% for p in products %}
+            <option value="{{ p.id }}" {% if product_filter == p.id %}selected{% endif %}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-dark btn-sm rounded-pill px-3">Filter</button>
+      </form>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table align-middle review-table">
+        <thead>
+          <tr>
+            <th>Customer / Product</th>
+            <th>Review</th>
+            <th>Rating</th>
+            <th>Sentiment</th>
+            <th>Helpful</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in reviews %}
+            <tr>
+              <td>
+                <strong>{{ r.author.username }}</strong>
+                <small>{{ r.product.name }}</small>
+              </td>
+              <td class="review-text-cell">
+                {{ r.body }}
+                {% if r.aspects %}<small>Topics: {{ r.aspects }}</small>{% endif %}
+              </td>
+              <td><span class="table-stars">{{ '★' * r.rating }}</span></td>
+              <td><span class="sentiment-pill {{ r.sentiment|lower }}">{{ r.sentiment }}</span></td>
+              <td>{{ r.helpful_count }}</td>
+              <td class="date-cell">{{ r.created_at.strftime('%d %b %Y') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="text-center py-5 text-secondary">No reviews match these filters yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+      <nav aria-label="Admin review pages" class="p-3 border-top">
+        <ul class="pagination pagination-sm justify-content-center mb-0">
+          <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('admin_dashboard', page=pagination.prev_num, sentiment=sentiment_filter, product=product_filter, rating=rating_filter) }}#reviewExplorer">Previous</a>
+          </li>
+          <li class="page-item disabled"><span class="page-link">Page {{ pagination.page }} of {{ pagination.pages }}</span></li>
+          <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('admin_dashboard', page=pagination.next_num, sentiment=sentiment_filter, product=product_filter, rating=rating_filter) }}#reviewExplorer">Next</a>
+          </li>
+        </ul>
+      </nav>
+    {% endif %}
+  </div>
+
+  <div class="admin-footnote">
+    All revenue, order, rating, and sentiment analytics are computed live from SQLite records. Sentiment labels are automated estimates.
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  window.NEXAMART_ANALYTICS = {
+    sentimentData: {{ [counts['Positive'], counts['Neutral'], counts['Negative']]|tojson }},
+    ratingDist: {{ [rating_dist[5], rating_dist[4], rating_dist[3], rating_dist[2], rating_dist[1]]|tojson }},
+    productLabels: {{ chart_labels|tojson }},
+    productSentiments: {{ chart_values|tojson }},
+    trendDates: {{ trend_dates|tojson }},
+    trendPositive: {{ trend_positive|tojson }},
+    trendNeutral: {{ trend_neutral|tojson }},
+    trendNegative: {{ trend_negative|tojson }},
+    activityCounts: {{ activity_counts|tojson }},
+    activityAvgRatings: {{ activity_avg_ratings|tojson }},
+    categoryPerf: {{ category_performance|tojson }}
+  };
+</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

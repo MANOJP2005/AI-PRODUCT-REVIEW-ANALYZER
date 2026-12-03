@@ -1,6 +1,6 @@
 # NexaMart — AI-Assisted E-Commerce Website for Customer Review Sentiment Analysis
 
-**NexaMart** is a full-stack, AI-assisted e-commerce web application built with **Python**, **Flask**, **Flask-SQLAlchemy**, and **SQLite** that integrates automated customer review sentiment analysis and multi-attribute aspect detection directly into a transactional shopping workflow[cite: 13].
+**NexaMart** is a full-stack, AI-assisted e-commerce web application built with **Python**, **Flask**, **Flask-SQLAlchemy**, and **SQLite** that integrates automated customer review sentiment analysis and multi-attribute aspect detection directly into a transactional shopping workflow.
 
 Instead of relying on heavyweight transformer models or external GPU-dependent APIs, NexaMart uses a decoupled, dual-path hybrid sentiment engine combining **VADER** (*Valence Aware Dictionary and Sentiment Reasoner*) with a deterministic offline lexicon-and-negation fallback and 7-aspect keyword tagging, persisting derived insights at write time for zero-latency **Chart.js** administrative analytics.
 
@@ -11,9 +11,9 @@ Instead of relying on heavyweight transformer models or external GPU-dependent A
 * **E-Commerce Storefront & Cart:** Product catalogue with keyword search, category filtering, price/rating sorting, session-based shopping bag, and simulated order checkout (`Order` and `OrderItem` records).
 * **Authentication & Role-Based Access Control:** Secure user registration, login, and session management powered by **Flask-Login** and **Werkzeug** password hashing, with protected administrative routes (`is_admin`).
 * **Fault-Tolerant Hybrid Sentiment Classification:**
-  * **Primary Engine (VADER):** Categorizes review text into **Positive** ($c \ge +0.05$), **Neutral** ($-0.05 < c < +0.05$), or **Negative** ($c \le -0.05$) using compound polarity scores[cite: 13].
+  * **Primary Engine (VADER):** Categorizes review text into **Positive** ($c \ge +0.05$), **Neutral** ($-0.05 < c < +0.05$), or **Negative** ($c \le -0.05$) using compound polarity scores.
   * **Offline Fallback Engine:** Deterministic local lexicon analyzer with 2-token negation-window inversion ($S_{fb} = \frac{n_{pos} - n_{neg}}{\max(n_{pos} + n_{neg}, 1)}$, threshold $\pm 0.20$) ensuring uninterrupted classification without external corpora.
-* **7-Aspect Product Keyword Tagging:** Multi-label aspect extraction across **Quality**, **Price/Value**, **Delivery**, **Battery**, **Performance**, **Design**, and **Comfort**[cite: 13].
+* **7-Aspect Product Keyword Tagging:** Multi-label aspect extraction across **Quality**, **Price/Value**, **Delivery**, **Battery**, **Performance**, **Design**, and **Comfort**.
 * **Transactional Review Integrity:** Enforces a composite database uniqueness constraint on `(user_id, product_id)` (one review per user per product) with automatic re-analysis upon review edits and admin batch re-analysis support.
 * **Administrator Insight Studio Dashboard:** Displays KPI summary cards, overall sentiment doughnut charts, stacked product comparison bar charts, "Products to Watch" negative-share rankings, and aspect mention summaries powered by **Chart.js**.
 
@@ -21,11 +21,11 @@ Instead of relying on heavyweight transformer models or external GPU-dependent A
 
 ## System Architecture
 
-NexaMart follows a modular four-tier architecture[cite: 13]:
+NexaMart follows a modular four-tier architecture:
 
 1. **Presentation Layer:** Jinja2 HTML templates, responsive CSS, client-side JavaScript, and Chart.js visualizations.
-2. **Application & Authentication Layer:** Python/Flask routes (`app.py`), input validation (review length 5–1,200 characters, 1–5 star rating), Flask-Login sessions, and Werkzeug password hashing[cite: 13].
-3. **Review Intelligence Service (`sentiment_service.py`):** Standalone NLP service returning polarity label, numerical score, active engine identifier, and detected aspect list[cite: 13].
+2. **Application & Authentication Layer:** Python/Flask routes (`app.py`), input validation (review length 5–1,200 characters, 1–5 star rating), Flask-Login sessions, and Werkzeug password hashing.
+3. **Review Intelligence Service (`sentiment_service.py`):** Standalone NLP service returning polarity label, numerical score, active engine identifier, and detected aspect list.
 4. **Relational Database Layer:** SQLite via Flask-SQLAlchemy with five core models: `User`, `Product`, `Review`, `Order`, and `OrderItem`.
 
 ---
